@@ -1,0 +1,31 @@
+spring:
+  ai:
+    model:
+      chat: ollama
+
+    ollama:
+      base-url: http://localhost:11434
+      chat:
+        model: llama3.2
+        options:
+          temperature: 0.1
+
+    openai:
+      api-key: ${OPENAI_API_KEY}
+      chat:
+        model: gpt-4o-mini
+        options:
+          temperature: 0.1
+  datasource:
+    url: jdbc:postgresql://localhost:5432/meal_planner
+    username: postgres
+    password: pg123
+    driver-class-name: org.postgresql.Driver
+
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: true
+
+  config:
+    import: optional:file:.env[.properties]

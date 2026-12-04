@@ -1,0 +1,224 @@
+
+openapi: 3.1.0
+
+info:
+  title: AI Meal Planner API
+  description: API for conversational AI-powered meal planning
+  version: 1.0.0
+
+servers:
+  - url: http://localhost:8080
+    description: Local development server
+
+tags:
+  - name: AI Meal Planner
+    description: Conversational meal planning operations
+
+paths:
+  /api/v1/ai/meal-plans/chat:
+    post:
+      tags:
+        - AI Meal Planner
+      operationId: chatWithMealPlanner
+      summary: Send a message to the AI meal planner
+      description: >
+        Processes a user's meal planning request.
+        The assistant can ask for clarification,
+        generate a meal plan, or report insufficient recipes.
+
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MealPlanChatRequest'
+
+      responses:
+        '200':
+          description: Message successfully processed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MealPlanChatApiResponse'
+
+        '400':
+          description: Invalid request – validation failed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+
+        '401':
+          description: Unauthorized
+
+        '429':
+          description: Too many requests
+
+        '502':
+          description: AI provider returned an invalid response
+
+        '503':
+          description: AI service temporarily unavailable
+
+components:
+
+  schemas:
+
+    MealPlanChatRequest:
+      type: object
+      required:
+        - message
+      properties:
+        conversationId:
+          type: [string, "null"]
+          description: >
+            Existing conversation identifier.
+            Null when starting a new conversation.
+        message:
+          type: string
+          minLength: 1
+          maxLength: 5000
+          example: >
+            Generate a 7-day healthy vegetarian
+            meal plan with high protein.
+
+    MealPlanChatApiResponse:
+      type: object
+      required:
+        - success
+        - message
+        - data
+      properties:
+        success:
+          type: boolean
+          example: true
+        message:
+          type: string
+          example: Request processed successfully
+        data:
+          $ref: '#/components/schemas/MealPlanChatResponse'
+
+    MealPlanChatResponse:
+      type: object
+      required:
+        - conversationId
+        - status
+        - assistantMessage
+      properties:
+        conversationId:
+          type: string
+        status:
+          type: string
+          enum:
+            - NEEDS_CLARIFICATION
+            - PLAN_GENERATED
+            - INSUFFICIENT_RECIPES
+        assistantMessage:
+          type: string
+        requirements:
+          oneOf:
+            - $ref: '#/components/schemas/MealPlanRequirements'
+            - type: "null"
+        mealPlan:
+          oneOf:
+            - $ref: '#/components/schemas/GeneratedMealPlan'
+            - type: "null"
+
+    MealPlanRequirements:
+      type: object
+      properties:
+        numberOfDays:
+          type: [integer, "null"]
+          minimum: 1
+          maximum: 30
+        startDate:
+          type: [string, "null"]
+          format: date
+        healthy:
+          type: [boolean, "null"]
+        lowCarb:
+          type: [boolean, "null"]
+        vegetarian:
+          type: [boolean, "null"]
+        highProtein:
+          type: [boolean, "null"]
+        databaseRecipesOnly:
+          type: [boolean, "null"]
+        mealsPerDay:
+          type: integer
+          minimum: 1
+          maximum: 6
+          default: 3
+        excludedIngredients:
+          type: array
+          items:
+            type: string
+        additionalPreferences:
+          type: array
+          items:
+            type: string
+
+    GeneratedMealPlan:
+      type: object
+      required:
+        - days
+      properties:
+        days:
+          type: array
+          items:
+            $ref: '#/components/schemas/DailyMealPlan'
+
+    DailyMealPlan:
+      type: object
+      required:
+        - dayNumber
+        - meals
+      properties:
+        dayNumber:
+          type: integer
+          minimum: 1
+        date:
+          type: [string, "null"]
+          format: date
+        meals:
+          type: array
+          items:
+            $ref: '#/components/schemas/PlannedMeal'
+
+    PlannedMeal:
+      type: object
+      required:
+        - mealType
+        - recipeId
+        - recipeName
+      properties:
+        mealType:
+          type: string
+          enum:
+            - BREAKFAST
+            - LUNCH
+            - DINNER
+            - SNACK
+        recipeId:
+          type: integer
+          format: int64
+        recipeName:
+          type: string
+        description:
+          type: [string, "null"]
+
+    ApiError:
+      type: object
+      required:
+        - success
+        - message
+      properties:
+        success:
+          type: boolean
+          example: false
+        message:
+          type: string
+        errors:
+          type: object
+          additionalProperties:
+            type: string

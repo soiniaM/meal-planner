@@ -1,0 +1,222 @@
+
+openapi: 3.0.3
+
+info:
+  title: Recipe Planner API
+  description: REST API for managing recipes in the Meal Planner application
+  version: 1.0.0
+
+servers:
+  - url: http://localhost:8080/api/v1
+    description: Local development server
+
+tags:
+  - name: Recipes
+    description: Operations for managing recipes
+
+paths:
+
+  /recipes:
+    get:
+      tags:
+        - Recipes
+      summary: Retrieve all recipes
+      operationId: getAllRecipes
+      responses:
+        '200':
+          description: Recipes retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/RecipeResponse'
+
+    post:
+      tags:
+        - Recipes
+      summary: Create a new recipe
+      operationId: createRecipe
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RecipeRequest'
+      responses:
+        '201':
+          description: Recipe created successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RecipeResponse'
+        '400':
+          description: Invalid recipe data
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+
+  /recipes/{recipeId}:
+    parameters:
+      - name: recipeId
+        in: path
+        required: true
+        description: Unique identifier of the recipe
+        schema:
+          type: integer
+          format: int64
+
+    get:
+      tags:
+        - Recipes
+      summary: Retrieve a recipe by ID
+      operationId: getRecipeById
+      responses:
+        '200':
+          description: Recipe retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RecipeResponse'
+        '404':
+          description: Recipe not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+
+    put:
+      tags:
+        - Recipes
+      summary: Update an existing recipe
+      operationId: updateRecipe
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RecipeRequest'
+      responses:
+        '200':
+          description: Recipe updated successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RecipeResponse'
+        '400':
+          description: Invalid recipe data
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '404':
+          description: Recipe not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+
+    delete:
+      tags:
+        - Recipes
+      summary: Delete a recipe
+      operationId: deleteRecipe
+      responses:
+        '204':
+          description: Recipe deleted successfully
+        '404':
+          description: Recipe not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+
+components:
+
+  schemas:
+
+    RecipeRequest:
+      type: object
+      required:
+        - name
+        - service
+      properties:
+        name:
+          type: string
+          minLength: 2
+          maxLength: 100
+          example: Chicken Salad
+        description:
+          type: string
+          example: Healthy chicken salad with vegetables
+        service:
+          type: integer
+          minimum: 1
+          example: 2
+        ingredients:
+          type: array
+          items:
+            $ref: '#/components/schemas/IngredientRequest'
+
+    IngredientRequest:
+      type: object
+      required:
+        - name
+        - quantity
+        - unit
+      properties:
+        name:
+          type: string
+          example: Chicken Breast
+        quantity:
+          type: number
+          format: double
+          minimum: 0
+          example: 250
+        unit:
+          type: string
+          example: grams
+
+    RecipeResponse:
+      type: object
+      properties:
+        recipeId:
+          type: integer
+          format: int64
+          example: 1
+        name:
+          type: string
+          example: Chicken Salad
+        description:
+          type: string
+        service:
+          type: integer
+          example: 2
+        ingredients:
+          type: array
+          items:
+            $ref: '#/components/schemas/IngredientResponse'
+
+    IngredientResponse:
+      allOf:
+        - $ref: '#/components/schemas/IngredientRequest'
+        - type: object
+          properties:
+            ingredientId:
+              type: integer
+              format: int64
+              example: 10
+
+    ApiError:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: false
+        message:
+          type: string
+          example: Recipe not found
+        timestamp:
+          type: string
+          format: date-time
